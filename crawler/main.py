@@ -77,16 +77,20 @@ async def run_collection() -> dict[str, int]:
                 # 1. 정제
                 item: StoreItem = clean_item(raw_item)
 
+                # 2. 관련성 필터
                 if not is_relevant_store(
-                    store_name=cleaned.store_name,
-                    category=cleaned.category,
-                    description=cleaned.description,
-                    search_keyword=getattr(item, 'search_keyword', None),
+                    store_name=item.store_name,
+                    category=item.category,
+                    description=item.description,
+                    search_keyword=getattr(raw_item, 'search_keyword', None),
                 ):
                     stats["total_filtered"] += 1
-                    logger.debug("관련성 미달 스킵: %s (keyword: %s)", cleaned.store_name, getattr(item, 'search_keyword', None))
-                    continue
-
+                    logger.debug(
+                        "관련성 미달 스킵: %s (keyword: %s)",
+                        item.store_name,
+                        getattr(raw_item, 'search_keyword', None),
+                    )
+                    continue    
                 # 3. 좌표 없으면 지오코딩 시도
                 if item.latitude is None or item.longitude is None:
                     address: str | None = item.road_address or item.address
