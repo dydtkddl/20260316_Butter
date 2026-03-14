@@ -4,7 +4,7 @@
 실행 흐름:
 1. KakaoCollector로 수집
 2. NaverCollector로 수집
-3. 각 아이템에 대해: 정제 → (좌표 없으면) 지오코딩 → DB UPSERT
+3. 각 아이템에 대해: 정제 → 관련성 검증 → (좌표 없으면) 지오코딩 → DB UPSERT
 4. 수집 완료 후 Redis 캐시 무효화
 
 실행 방법:
@@ -21,7 +21,7 @@ import sys
 from collectors.kakao_collector import KakaoCollector
 from collectors.naver_collector import NaverCollector
 from collectors.base import BaseCollector, StoreItem
-from pipeline.cleaner import clean_item
+from pipeline.cleaner import clean_item, is_relevant_store
 from pipeline.geocoder import Geocoder
 from pipeline.db_writer import DBWriter
 
@@ -40,6 +40,7 @@ async def run_collection() -> dict[str, int]:
     Returns:
         수집 통계 dict: {
             "total_collected": 전체 수집 건수,
+            "total_filtered": 관련성 미달 필터링 건수,
             "total_written": DB 적재 성공 건수,
             "total_geocoded": 지오코딩 수행 건수,
             "by_collector": {수집기명: 건수, ...},
@@ -51,6 +52,7 @@ async def run_collection() -> dict[str, int]:
 
     stats: dict[str, int] = {
         "total_collected": 0,
+        "total_filtered": 0,
         "total_written": 0,
         "total_geocoded": 0,
     }
@@ -75,7 +77,21 @@ async def run_collection() -> dict[str, int]:
                 # 1. 정제
                 item: StoreItem = clean_item(raw_item)
 
-                # 2. 좌표 없으면 지오코딩 시도
+                # 2. 관련성 검증 — 버터떡 무관 매장 필터링
+                if not is_relevant_store(
+                    store_name=item.store_name,
+                    category=item.category,
+                    description=item.description,
+                ):
+                    stats["total_filtered"] += 1
+                    logger.debug(
+                        "관련성 미달 스킵: %s (source: %s)",
+                        item.store_name,
+                        item.source_platform,
+                    )
+                    continue
+
+                # 3. 좌표 없으면 지오코딩 시도
                 if item.latitude is None or item.longitude is None:
                     address: str | None = item.road_address or item.address
                     if address:
@@ -86,7 +102,7 @@ async def run_collection() -> dict[str, int]:
                             )
                             stats["total_geocoded"] += 1
 
-                # 3. DB 적재
+                # 4. DB 적재
                 success: bool = await writer.write(item)
                 if success:
                     stats["total_written"] += 1
@@ -94,8 +110,9 @@ async def run_collection() -> dict[str, int]:
                 # 진행 상황 로그 (50건마다)
                 if stats["total_collected"] % 50 == 0:
                     logger.info(
-                        "진행: collected=%d, written=%d, geocoded=%d",
+                        "진행: collected=%d, filtered=%d, written=%d, geocoded=%d",
                         stats["total_collected"],
+                        stats["total_filtered"],
                         stats["total_written"],
                         stats["total_geocoded"],
                     )
@@ -109,7 +126,7 @@ async def run_collection() -> dict[str, int]:
             collector_name, collector_count,
         )
 
-    # 4. Redis 캐시 무효화
+    # 5. Redis 캐시 무효화
     await writer.invalidate_cache()
 
     # 정리
@@ -122,11 +139,13 @@ async def run_collection() -> dict[str, int]:
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
         "  수집 완료 요약\n"
         "  총 수집: %d건\n"
+        "  관련성 필터링: %d건\n"
         "  DB 적재: %d건\n"
         "  지오코딩: %d건\n"
         "  수집기별: %s\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
         stats["total_collected"],
+        stats["total_filtered"],
         stats["total_written"],
         stats["total_geocoded"],
         by_collector,

@@ -171,3 +171,80 @@ def _extract_region(address: str) -> str | None:
     return None
 
 
+# ──────────────────────────────────────────────
+# 버터떡 관련성 검증 (B-11 추가)
+# ──────────────────────────────────────────────
+
+# 이 키워드 중 하나라도 매장명/카테고리에 포함되면 무조건 통과
+_STRONG_MATCH_KEYWORDS: list[str] = [
+    "버터떡",
+    "버터가오",
+    "녠가오",
+    "년가오",
+    "황요녠가오",
+    "황유녠가오",
+    "butter rice cake",
+]
+
+# STRONG_MATCH가 아닐 때, 매장명+카테고리+설명 합산 텍스트에서 확인
+_SOFT_MATCH_KEYWORDS: list[str] = [
+    "버터떡",
+    "버터가오",
+    "녠가오",
+    "년가오",
+    "황요녠가오",
+    "황유녠가오",
+    "버터모찌",
+    "찹쌀 버터",
+    "버터 찹쌀",
+    "겉바속쫀",
+]
+
+# 소프트 매치 시 함께 존재해야 하는 보조 키워드 (떡/모찌 계열인지 확인)
+_SOFT_MATCH_SUPPORT: list[str] = [
+    "떡",
+    "모찌",
+    "찹쌀",
+    "녠가오",
+    "가오가오",
+    "디저트",
+    "베이커리",
+    "빵집",
+]
+
+
+def is_relevant_store(
+    store_name: str,
+    category: str | None = None,
+    description: str | None = None,
+) -> bool:
+    """버터떡 관련 매장인지 판별한다.
+
+    Args:
+        store_name: 매장명 (필수).
+        category: 카테고리 (선택).
+        description: 매장 설명 (선택).
+
+    Returns:
+        True면 관련 매장, False면 무관한 매장.
+    """
+    name_lower: str = store_name.lower().strip()
+    category_lower: str = (category or "").lower().strip()
+
+    # 1단계: 매장명 또는 카테고리에 강한 매치 → 무조건 통과
+    primary_text: str = f"{name_lower} {category_lower}"
+    for kw in _STRONG_MATCH_KEYWORDS:
+        if kw in primary_text:
+            return True
+
+    # 2단계: 매장명+카테고리+설명 합산에서 소프트 매치 확인
+    description_lower: str = (description or "").lower().strip()
+    full_text: str = f"{name_lower} {category_lower} {description_lower}"
+
+    has_soft: bool = any(kw in full_text for kw in _SOFT_MATCH_KEYWORDS)
+    if not has_soft:
+        return False
+
+    # 소프트 매치가 있을 때, 보조 키워드도 있는지 확인
+    has_support: bool = any(kw in full_text for kw in _SOFT_MATCH_SUPPORT)
+    return has_support
