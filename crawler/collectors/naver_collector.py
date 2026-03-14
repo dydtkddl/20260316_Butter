@@ -9,9 +9,10 @@ API 제한사항:
 - QPS: 초당 10회
 - 일 할당량: 25,000건
 
-좌표계 주의:
-- 네이버 API의 mapx/mapy는 KATECH(EPSG:5178) 좌표계
-- PostGIS 저장을 위해 WGS84(EPSG:4326)로 변환 필요
+좌표계:
+- 네이버 API의 mapx/mapy는 경위도 × 10^7 정수 문자열
+  (예: mapx=1269798605 → 경도 126.9798605)
+- 문서상 KATECH로 안내되어 있으나 실측 결과 경위도×10^7임을 확인 (2026-03-14)
 
 참고: https://developers.naver.com/docs/serviceapi/search/local/local.md
 """
@@ -24,7 +25,6 @@ from typing import AsyncGenerator
 
 import httpx
 from dotenv import load_dotenv
-from pyproj import Transformer
 
 from .base import BaseCollector, StoreItem
 
@@ -39,14 +39,12 @@ NAVER_LOCAL_SEARCH_URL: str = "https://openapi.naver.com/v1/search/local.json"
 # 페이지당 결과 수 (API 최대: 5)
 DISPLAY_SIZE: int = 5
 
-# 최대 조회 건수 (start 1~100, display 5 → 최대 100건)
+# 최대 조회 시작점 (start 1~100, display 5 → 최대 100건)
 MAX_START: int = 50
 
-# KATECH(EPSG:5178) → WGS84(EPSG:4326) 좌표 변환기
-# always_xy=True: 입력/출력 모두 (x=경도, y=위도) 순서
-_COORD_TRANSFORMER: Transformer = Transformer.from_crs(
-    "EPSG:5178", "EPSG:4326", always_xy=True,
-)
+# 네이버 좌표 스케일 팩터
+# mapx/mapy는 경위도 × 10^7 정수 문자열
+_NAVER_COORD_SCALE: float = 10_000_000.0
 
 # 시/도 이름 목록 (주소에서 region 추출용)
 _REGION_PREFIXES: tuple[str, ...] = (
@@ -140,7 +138,7 @@ class NaverCollector(BaseCollector):
     def _parse_item(item_data: dict) -> StoreItem:
         """네이버 API 응답의 단일 item을 StoreItem으로 변환한다.
 
-        KATECH 좌표(mapx, mapy)를 WGS84로 변환하고,
+        mapx/mapy(경위도×10^7)를 실제 경위도로 변환하고,
         주소에서 시/도 지역명을 추출한다.
 
         Args:
@@ -149,7 +147,7 @@ class NaverCollector(BaseCollector):
         Returns:
             StoreItem: 파싱 + 좌표 변환된 매장 데이터
         """
-        # 좌표 변환: KATECH → WGS84
+        # 좌표 변환: 경위도×10^7 → 실제 경위도
         latitude, longitude = NaverCollector._convert_coords(
             item_data.get("mapx"),
             item_data.get("mapy"),
@@ -184,23 +182,34 @@ class NaverCollector(BaseCollector):
         mapx: str | None,
         mapy: str | None,
     ) -> tuple[float | None, float | None]:
-        """네이버 KATECH 좌표를 WGS84로 변환한다.
+        """네이버 좌표(경위도×10^7 정수 문자열)를 실제 경위도로 변환한다.
+
+        네이버 지역 검색 API는 mapx/mapy를 경위도에 10^7을 곱한 정수 문자열로 반환.
+        예: mapx='1269798605' → 경도 126.9798605
+            mapy='375708344'  → 위도  37.5708344
 
         Args:
-            mapx: KATECH x좌표 (문자열)
-            mapy: KATECH y좌표 (문자열)
+            mapx: 경도 × 10^7 문자열
+            mapy: 위도 × 10^7 문자열
 
         Returns:
-            (latitude, longitude) 튜플. 변환 실패 시 (None, None).
+            (latitude, longitude) 튜플. 변환 실패 또는 범위 초과 시 (None, None).
         """
         if not mapx or not mapy:
             return None, None
         try:
-            x: float = float(mapx)
-            y: float = float(mapy)
-            # pyproj transform: (x, y) → (lng, lat) (always_xy=True이므로)
-            lng, lat = _COORD_TRANSFORMER.transform(x, y)
-            return round(lat, 7), round(lng, 7)
+            lng: float = round(float(mapx) / _NAVER_COORD_SCALE, 7)
+            lat: float = round(float(mapy) / _NAVER_COORD_SCALE, 7)
+
+            # 대한민국 범위 검증
+            if not (33.0 < lat < 39.0 and 124.0 < lng < 132.0):
+                logger.warning(
+                    "좌표 범위 초과: mapx=%s, mapy=%s → lat=%.4f, lng=%.4f",
+                    mapx, mapy, lat, lng,
+                )
+                return None, None
+
+            return lat, lng
         except (ValueError, TypeError) as exc:
             logger.warning(
                 "좌표 변환 실패: mapx=%s, mapy=%s — %s",
@@ -222,4 +231,3 @@ class NaverCollector(BaseCollector):
             if address.startswith(prefix):
                 return prefix
         return None
-
