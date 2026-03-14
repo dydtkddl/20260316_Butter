@@ -135,7 +135,7 @@ class NaverCollector(BaseCollector):
                 )
 
     @staticmethod
-    def _parse_item(item_data: dict) -> StoreItem:
+    def _parse_item(item_data: dict, keyword: str) -> StoreItem:
         """네이버 API 응답의 단일 item을 StoreItem으로 변환한다.
 
         mapx/mapy(경위도×10^7)를 실제 경위도로 변환하고,
