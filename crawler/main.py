@@ -77,18 +77,14 @@ async def run_collection() -> dict[str, int]:
                 # 1. 정제
                 item: StoreItem = clean_item(raw_item)
 
-                # 2. 관련성 검증 — 버터떡 무관 매장 필터링
                 if not is_relevant_store(
-                    store_name=item.store_name,
-                    category=item.category,
-                    description=item.description,
+                    store_name=cleaned.store_name,
+                    category=cleaned.category,
+                    description=cleaned.description,
+                    search_keyword=getattr(item, 'search_keyword', None),
                 ):
                     stats["total_filtered"] += 1
-                    logger.debug(
-                        "관련성 미달 스킵: %s (source: %s)",
-                        item.store_name,
-                        item.source_platform,
-                    )
+                    logger.debug("관련성 미달 스킵: %s (keyword: %s)", cleaned.store_name, getattr(item, 'search_keyword', None))
                     continue
 
                 # 3. 좌표 없으면 지오코딩 시도

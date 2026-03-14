@@ -212,32 +212,50 @@ _SOFT_MATCH_SUPPORT: list[str] = [
     "빵집",
 ]
 
+# 이 키워드로 수집된 결과는 검색어 자체가 특이적이므로 필터 없이 통과
+_SAFE_SEARCH_KEYWORDS: set[str] = {
+    "버터떡",
+    "버터떡 맛집",
+    "상하이 버터떡",
+    "버터떡 파는곳",
+    "버터떡 카페",
+    "황요녠가오",
+    "버터가오가오",
+}
+
 
 def is_relevant_store(
     store_name: str,
     category: str | None = None,
     description: str | None = None,
+    search_keyword: str | None = None,
 ) -> bool:
     """버터떡 관련 매장인지 판별한다.
 
     Args:
-        store_name: 매장명 (필수).
-        category: 카테고리 (선택).
-        description: 매장 설명 (선택).
+        store_name: 매장명.
+        category: 카테고리.
+        description: 매장 설명.
+        search_keyword: 이 매장을 수집한 검색 키워드.
 
     Returns:
-        True면 관련 매장, False면 무관한 매장.
+        True면 관련 매장, False면 무관.
     """
+    # 안전 키워드로 수집 → 무조건 통과
+    if search_keyword and search_keyword in _SAFE_SEARCH_KEYWORDS:
+        return True
+
+    # 위험 키워드(버터모찌 등)로 수집 → 매장 데이터 내 관련성 검증
     name_lower: str = store_name.lower().strip()
     category_lower: str = (category or "").lower().strip()
-
-    # 1단계: 매장명 또는 카테고리에 강한 매치 → 무조건 통과
     primary_text: str = f"{name_lower} {category_lower}"
+
+    # 강한 매치
     for kw in _STRONG_MATCH_KEYWORDS:
         if kw in primary_text:
             return True
 
-    # 2단계: 매장명+카테고리+설명 합산에서 소프트 매치 확인
+    # 소프트 매치
     description_lower: str = (description or "").lower().strip()
     full_text: str = f"{name_lower} {category_lower} {description_lower}"
 
@@ -245,6 +263,5 @@ def is_relevant_store(
     if not has_soft:
         return False
 
-    # 소프트 매치가 있을 때, 보조 키워드도 있는지 확인
     has_support: bool = any(kw in full_text for kw in _SOFT_MATCH_SUPPORT)
     return has_support
