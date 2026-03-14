@@ -109,7 +109,7 @@ class KakaoCollector(BaseCollector):
 
                         for doc in documents:
                             item: StoreItem = self._parse_document(
-                                doc, region_name,
+                                doc, region_name, keyword,
                             )
                             yield item
                             collected_in_combo += 1
@@ -125,7 +125,7 @@ class KakaoCollector(BaseCollector):
                     )
 
     @staticmethod
-    def _parse_document(doc: dict, region_name: str) -> StoreItem:
+    def _parse_document(doc: dict, region_name: str, keyword: str) -> StoreItem:
         """카카오 API 응답의 단일 document를 StoreItem으로 변환한다.
 
         주의: 카카오 API에서 x = 경도(longitude), y = 위도(latitude)이다.
@@ -161,5 +161,6 @@ class KakaoCollector(BaseCollector):
             naver_place_id=None,
             data_source="api_collector",
             region=region_name,
+            search_keyword=keyword,
         )
 

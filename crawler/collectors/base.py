@@ -43,6 +43,7 @@ class StoreItem(BaseModel):
     naver_place_id: str | None = None
     data_source: str = "api_collector"
     region: str | None = None
+    search_keyword: str | None = None
 
     @field_validator("store_name", mode="before")
     @classmethod

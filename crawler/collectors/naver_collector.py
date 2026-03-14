@@ -125,7 +125,7 @@ class NaverCollector(BaseCollector):
                         break
 
                     for item_data in items:
-                        parsed: StoreItem = self._parse_item(item_data)
+                        parsed: StoreItem = self._parse_item(item_data, keyword)
                         yield parsed
                         collected_for_keyword += 1
 
@@ -175,6 +175,7 @@ class NaverCollector(BaseCollector):
             naver_place_id=None,
             data_source="api_collector",
             region=region,
+            search_keyword=keyword,
         )
 
     @staticmethod
