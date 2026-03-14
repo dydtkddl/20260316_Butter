@@ -1,0 +1,58 @@
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 버터떡 파인더 v1.0 .gitignore
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# ── 환경변수 (민감 정보) ──
+.env
+.env.local
+.env.*.local
+
+# ── Python ──
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+
+# ── 가상환경 ──
+venv/
+.venv/
+env/
+ENV/
+
+# ── IDE / 에디터 ──
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ── Node.js (프론트엔드 - 추후) ──
+node_modules/
+.next/
+out/
+
+# ── Docker 런타임 볼륨 ──
+postgres_data/
+redis_data/
+
+# ── 로그 ──
+*.log
+logs/
+
+# ── 테스트 / 커버리지 ──
+.coverage
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+
+# ── OS ──
+.DS_Store
+Thumbs.db
+
