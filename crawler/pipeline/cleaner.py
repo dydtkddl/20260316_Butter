@@ -88,14 +88,15 @@ def _normalize_whitespace(text: str) -> str:
     """
     return re.sub(r"\s+", " ", text).strip()
 
+
 def _normalize_phone(phone: str | None) -> str | None:
     """전화번호에서 핵심 번호만 추출하고 정규화한다.
 
     처리 순서:
     1. '내선', 'ext', '#' 이후 부가정보 제거
-    2. 숫자와 하이픈만 남김
-    3. 하이픈 제외 숫자가 8자리 미만이면 무효(None)
-    4. 하이픈이 없는 경우 지역번호 패턴으로 자동 포매팅
+    2. 숫자만 추출 (하이픈, 괄호, 공백 등 모두 제거)
+    3. 숫자가 8자리 미만이면 무효(None)
+    4. 자릿수 기반 자동 하이픈 포매팅
 
     Args:
         phone: 원본 전화번호 문자열 또는 None
@@ -112,20 +113,15 @@ def _normalize_phone(phone: str | None) -> str | None:
         if idx != -1:
             phone = phone[:idx]
 
-    # 2. 숫자와 하이픈만 남김
-    cleaned: str = _PHONE_PATTERN.sub("", phone)
+    # 2. 숫자만 추출 (하이픈, 괄호, 공백 등 전부 제거)
+    digits: str = re.sub(r"\D", "", phone)
 
-    # 3. 숫자만 추출하여 길이 검증
-    digits_only: str = cleaned.replace("-", "")
-    if len(digits_only) < _MIN_PHONE_DIGITS:
+    # 3. 길이 검증
+    if len(digits) < _MIN_PHONE_DIGITS:
         return None
 
-    # 4. 하이픈이 이미 있으면 그대로 반환
-    if "-" in cleaned:
-        return cleaned
-
-    # 5. 하이픈이 없으면 자동 포매팅
-    return _format_phone_number(digits_only)
+    # 4. 자동 포매팅
+    return _format_phone_number(digits)
 
 
 def _format_phone_number(digits: str) -> str:
