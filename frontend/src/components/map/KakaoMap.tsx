@@ -1,7 +1,9 @@
 "use client";
 
-import { Map, useKakaoLoader } from "react-kakao-maps-sdk";
-import { DEFAULT_CENTER, DEFAULT_LEVEL } from "@/lib/constants";
+import { Map, MapMarker, MarkerClusterer, useKakaoLoader } from "react-kakao-maps-sdk";
+import { useStores } from "@/hooks/useStores";
+import { DEFAULT_CENTER, DEFAULT_LEVEL, FETCH_LIMIT } from "@/lib/constants";
+import type { Store } from "@/lib/types";
 
 const KAKAO_LIBRARIES = ["clusterer", "services"] as const;
 
@@ -11,6 +13,40 @@ export default function KakaoMap() {
     appkey,
     libraries: [...KAKAO_LIBRARIES],
   });
+  const { bbox, stores, total, isLoading, error: storesError, setBbox } = useStores();
+
+  const markerStores = stores.reduce<Array<Store & { position: { lat: number; lng: number } }>>(
+    (accumulator, store) => {
+      const lat = Number.parseFloat(store.latitude ?? "");
+      const lng = Number.parseFloat(store.longitude ?? "");
+
+      if (Number.isNaN(lat) || Number.isNaN(lng)) {
+        return accumulator;
+      }
+
+      accumulator.push({
+        ...store,
+        position: { lat, lng },
+      });
+
+      return accumulator;
+    },
+    [],
+  );
+
+  const syncBounds = (map: kakao.maps.Map) => {
+    const bounds = map.getBounds();
+    const southWest = bounds.getSouthWest();
+    const northEast = bounds.getNorthEast();
+
+    setBbox({
+      sw_lat: southWest.getLat(),
+      sw_lng: southWest.getLng(),
+      ne_lat: northEast.getLat(),
+      ne_lng: northEast.getLng(),
+      limit: FETCH_LIMIT,
+    });
+  };
 
   if (!appkey) {
     return (
@@ -35,16 +71,51 @@ export default function KakaoMap() {
         center={DEFAULT_CENTER}
         className="h-full w-full"
         level={DEFAULT_LEVEL}
-      />
+        onBoundsChanged={syncBounds}
+        onCreate={syncBounds}
+      >
+        <MarkerClusterer
+          averageCenter
+          minLevel={5}
+          styles={[
+            {
+              width: "44px",
+              height: "44px",
+              background: "rgba(184, 86, 47, 0.92)",
+              border: "1px solid rgba(255, 255, 255, 0.52)",
+              borderRadius: "999px",
+              color: "#fffaf3",
+              fontSize: "14px",
+              fontWeight: "700",
+              lineHeight: "44px",
+              textAlign: "center",
+            },
+          ]}
+        >
+          {markerStores.map((store) => (
+            <MapMarker
+              key={store.id}
+              position={store.position}
+              title={store.store_name}
+            />
+          ))}
+        </MarkerClusterer>
+      </Map>
 
       <div className="pointer-events-none absolute left-4 top-4 z-10 max-w-sm rounded-[24px] border border-white/35 bg-[#1f1408]/78 px-4 py-3 text-[#fff8f0] shadow-[0_18px_50px_rgba(12,7,2,0.22)] backdrop-blur md:left-6 md:top-6">
         <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#ffd2b7]">
           Butter Tteok Finder
         </p>
-        <h1 className="mt-1 text-xl font-semibold">카카오맵 SDK 연결 완료</h1>
+        <h1 className="mt-1 text-xl font-semibold">서울시청 기준 bbox 마커 로드</h1>
         <p className="mt-1 text-sm leading-6 text-[#ffe9d7]">
-          초기 중심은 서울시청이며, 다음 단계에서 bbox 마커와 매장 데이터를 연결합니다.
+          현재 뷰포트에서 {markerStores.length}개 마커를 렌더링했고, 조건에 맞는 매장은 총 {total}개입니다.
         </p>
+        {bbox ? (
+          <p className="mt-2 text-xs leading-5 text-[#ffd8c0]">
+            SW {bbox.sw_lat.toFixed(3)}, {bbox.sw_lng.toFixed(3)} / NE{" "}
+            {bbox.ne_lat.toFixed(3)}, {bbox.ne_lng.toFixed(3)}
+          </p>
+        ) : null}
       </div>
 
       {loading ? (
@@ -55,9 +126,21 @@ export default function KakaoMap() {
         </div>
       ) : null}
 
+      {isLoading ? (
+        <div className="pointer-events-none absolute right-4 top-4 z-20 rounded-full bg-[#fff8f0]/90 px-4 py-2 text-sm font-medium text-[#1f1408] shadow-lg backdrop-blur md:right-6 md:top-6">
+          bbox 기준 매장 조회 중...
+        </div>
+      ) : null}
+
       {error ? (
         <div className="absolute bottom-4 left-4 z-20 max-w-sm rounded-[20px] border border-[#7d1f1f33] bg-[#fff4f4] px-4 py-3 text-sm text-[#7d1f1f] shadow-lg md:bottom-6 md:left-6">
           카카오맵 SDK 로드에 실패했습니다. 도메인 등록과 앱 키를 확인하세요.
+        </div>
+      ) : null}
+
+      {storesError ? (
+        <div className="absolute bottom-4 right-4 z-20 max-w-sm rounded-[20px] border border-[#7d1f1f33] bg-[#fff4f4] px-4 py-3 text-sm text-[#7d1f1f] shadow-lg md:bottom-6 md:right-6">
+          {storesError}
         </div>
       ) : null}
     </section>
