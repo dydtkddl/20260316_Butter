@@ -7,7 +7,6 @@
 
 from contextlib import asynccontextmanager
 from collections.abc import AsyncGenerator
-from typing import Any
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -85,4 +84,3 @@ async def health_check() -> dict[str, str]:
         dict: {"status": "ok"}
     """
     return {"status": "ok"}
-

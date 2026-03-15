@@ -58,7 +58,7 @@ def register_error_handlers(app: FastAPI) -> None:
         """
         errors = []
         for err in exc.errors():
-            loc = " → ".join(str(l) for l in err.get("loc", []))
+            loc = " → ".join(str(location_part) for location_part in err.get("loc", []))
             errors.append({
                 "field": loc,
                 "message": err.get("msg", ""),
@@ -98,4 +98,3 @@ def register_error_handlers(app: FastAPI) -> None:
                 "detail": None,
             },
         )
-
