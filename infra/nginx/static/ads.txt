@@ -1,0 +1,2 @@
+# ads.txt placeholder
+# Replace with verified publisher entries before production launch.
