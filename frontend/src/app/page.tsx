@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { DynamicKakaoMap } from "@/components/map";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -46,6 +47,18 @@ export default async function Home() {
         <p className="mt-2 text-sm leading-6 text-[#5b4430]">
           14개 지역, 총 {stats.total_stores}곳의 버터떡 판매점을 지역 페이지와 정적 콘텐츠로 제공합니다.
         </p>
+
+        <div className="mt-4 overflow-hidden rounded-[22px] border border-[#422e1b12] bg-[#f4e3d2]">
+          <Image
+            alt="버터떡 파인더 대표 비주얼"
+            className="h-auto w-full"
+            height={720}
+            priority
+            sizes="(max-width: 768px) calc(100vw - 2rem), 360px"
+            src="/butterttok-card.png"
+            width={1280}
+          />
+        </div>
 
         <div className="mt-4 flex flex-wrap gap-2">
           <Link

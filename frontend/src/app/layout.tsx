@@ -1,9 +1,17 @@
 import type { Metadata } from "next";
+import { Noto_Sans_KR } from "next/font/google";
 import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import "./globals.css";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+const notoSansKr = Noto_Sans_KR({
+  display: "swap",
+  preload: true,
+  subsets: ["latin"],
+  variable: "--font-sans",
+  weight: ["400", "500", "600", "700", "800"],
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -34,6 +42,11 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
+  formatDetection: {
+    address: false,
+    email: false,
+    telephone: false,
+  },
 };
 
 type RootLayoutProps = Readonly<{
@@ -43,7 +56,7 @@ type RootLayoutProps = Readonly<{
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="ko">
-      <body>
+      <body className={notoSansKr.variable}>
         <GoogleAnalytics />
         <div className="flex min-h-screen flex-col">
           <div className="flex-1">{children}</div>

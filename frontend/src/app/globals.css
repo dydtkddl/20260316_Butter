@@ -20,14 +20,19 @@ body {
   min-height: 100%;
 }
 
+html {
+  color-scheme: light;
+}
+
 body {
   background:
     radial-gradient(circle at top left, rgba(250, 209, 153, 0.6), transparent 30%),
     radial-gradient(circle at right center, rgba(197, 102, 63, 0.22), transparent 24%),
     linear-gradient(180deg, #fff8f0 0%, var(--background) 44%, #f1dfcb 100%);
-  background: var(--background);
   color: var(--foreground);
-  font-family: "SUIT Variable", "Pretendard Variable", "Noto Sans KR", sans-serif;
+  font-family: var(--font-sans), "Noto Sans KR", sans-serif;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
 }
 
 a {
@@ -165,5 +170,28 @@ a {
   .panel {
     border-radius: 24px;
     padding: 1.25rem;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #1a120c;
+    --foreground: #f8ead9;
+    --surface: rgba(44, 30, 18, 0.78);
+    --surface-border: rgba(255, 235, 214, 0.12);
+    --accent: #e18b56;
+    --accent-strong: #ffc29c;
+    --shadow: 0 24px 80px rgba(0, 0, 0, 0.32);
+  }
+
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    background:
+      radial-gradient(circle at top left, rgba(153, 90, 45, 0.26), transparent 28%),
+      radial-gradient(circle at right center, rgba(239, 178, 132, 0.12), transparent 22%),
+      linear-gradient(180deg, #18100a 0%, var(--background) 48%, #24180f 100%);
   }
 }

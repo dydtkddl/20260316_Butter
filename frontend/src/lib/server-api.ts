@@ -18,7 +18,15 @@ class ServerApiError extends Error {
 }
 
 function buildUrl(path: string, params?: Record<string, string>): string {
-  const url = new URL(path, `${API_BASE}/`);
+  const internalApiBase =
+    process.env.INTERNAL_API_URL?.trim() ||
+    process.env.NEXT_PUBLIC_API_URL?.trim() ||
+    API_BASE;
+  const normalizedPath = path.startsWith("/") ? path.slice(1) : path;
+  const url = new URL(
+    normalizedPath,
+    internalApiBase.endsWith("/") ? internalApiBase : `${internalApiBase}/`,
+  );
 
   if (params) {
     for (const [key, value] of Object.entries(params)) {

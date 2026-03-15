@@ -24,7 +24,11 @@ export class ApiError extends Error {
 }
 
 function buildUrl(path: string, params?: Record<string, string>): string {
-  const url = new URL(path, `${API_BASE}/`);
+  const normalizedPath = path.startsWith("/") ? path.slice(1) : path;
+  const base = API_BASE.endsWith("/") ? API_BASE : `${API_BASE}/`;
+  const url = API_BASE.startsWith("http")
+    ? new URL(normalizedPath, base)
+    : new URL(`${base}${normalizedPath}`, "http://localhost");
 
   if (params) {
     for (const [key, value] of Object.entries(params)) {
@@ -32,7 +36,9 @@ function buildUrl(path: string, params?: Record<string, string>): string {
     }
   }
 
-  return url.toString();
+  return API_BASE.startsWith("http")
+    ? url.toString()
+    : `${url.pathname}${url.search}`;
 }
 
 async function parseJson<T>(response: Response): Promise<T> {
