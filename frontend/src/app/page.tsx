@@ -1,5 +1,45 @@
+import Link from "next/link";
 import { DynamicKakaoMap } from "@/components/map";
+import { encodeRegionPath } from "@/lib/regions";
+import { fetchStoreStatsServer } from "@/lib/server-api";
 
-export default function Home() {
-  return <DynamicKakaoMap />;
+export default async function Home() {
+  const stats = await fetchStoreStatsServer(3600);
+  const topRegions = Object.entries(stats.by_region)
+    .sort(([, left], [, right]) => right - left)
+    .slice(0, 4);
+
+  return (
+    <main className="relative h-screen w-screen overflow-hidden">
+      <DynamicKakaoMap />
+
+      <section className="absolute bottom-24 left-4 z-20 w-[min(360px,calc(100vw-2rem))] rounded-[26px] border border-white/35 bg-white/86 p-4 text-[#1f1408] shadow-[0_18px_45px_rgba(25,15,4,0.16)] backdrop-blur md:bottom-6 md:left-6">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#8f3918]">
+          Explore Regions
+        </p>
+        <h2 className="mt-1 text-xl font-semibold">지역 페이지로 바로 이동</h2>
+        <p className="mt-2 text-sm leading-6 text-[#5b4430]">
+          14개 지역, 총 {stats.total_stores}곳의 버터떡 판매점을 지역 페이지와 정적 콘텐츠로 제공합니다.
+        </p>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link
+            className="rounded-full bg-[#b8562f] px-4 py-2 text-sm font-semibold text-[#fff8f0]"
+            href="/stores"
+          >
+            전체 지역 보기
+          </Link>
+          {topRegions.map(([region, count]) => (
+            <Link
+              className="rounded-full border border-[#422e1b1f] bg-[#fff8f0] px-4 py-2 text-sm font-medium text-[#3b2614]"
+              href={encodeRegionPath(region)}
+              key={region}
+            >
+              {region} {count}
+            </Link>
+          ))}
+        </div>
+      </section>
+    </main>
+  );
 }
