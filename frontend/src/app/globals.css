@@ -1,0 +1,169 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f6efe4;
+  --foreground: #1f1408;
+  --surface: rgba(255, 250, 242, 0.76);
+  --surface-border: rgba(66, 46, 27, 0.14);
+  --accent: #b8562f;
+  --accent-strong: #8f3918;
+  --shadow: 0 24px 80px rgba(56, 31, 8, 0.14);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background:
+    radial-gradient(circle at top left, rgba(250, 209, 153, 0.6), transparent 30%),
+    radial-gradient(circle at right center, rgba(197, 102, 63, 0.22), transparent 24%),
+    linear-gradient(180deg, #fff8f0 0%, var(--background) 44%, #f1dfcb 100%);
+  background: var(--background);
+  color: var(--foreground);
+  font-family: "SUIT Variable", "Pretendard Variable", "Noto Sans KR", sans-serif;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.shell {
+  display: grid;
+  gap: 1.5rem;
+  min-height: 100vh;
+  padding: 2rem;
+}
+
+.hero,
+.panel {
+  backdrop-filter: blur(18px);
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: 28px;
+  box-shadow: var(--shadow);
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 62vh;
+  padding: 2rem;
+}
+
+.eyebrow,
+.panel-label {
+  color: var(--accent-strong);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  margin: 0 0 0.75rem;
+  text-transform: uppercase;
+}
+
+.hero h1 {
+  font-family: "Iropke Batang", "MaruBuri", serif;
+  font-size: clamp(2.4rem, 4vw, 4.75rem);
+  line-height: 1.02;
+  margin: 0;
+  max-width: 11ch;
+}
+
+.lede {
+  font-size: 1.05rem;
+  line-height: 1.75;
+  margin: 1rem 0 0;
+  max-width: 44rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.875rem;
+  margin-top: 1.75rem;
+}
+
+.button {
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  padding: 0.95rem 1.3rem;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
+}
+
+.button:hover {
+  transform: translateY(-1px);
+}
+
+.button.primary {
+  background: var(--accent);
+  box-shadow: 0 14px 32px rgba(184, 86, 47, 0.28);
+  color: #fff8f0;
+}
+
+.button.secondary {
+  background: rgba(255, 255, 255, 0.74);
+  border: 1px solid rgba(66, 46, 27, 0.12);
+}
+
+.panel {
+  padding: 1.5rem;
+}
+
+.checklist {
+  display: grid;
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.checklist li {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.58);
+  border-radius: 18px;
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+}
+
+.checklist li::before {
+  color: var(--accent);
+  content: "●";
+  font-size: 0.9rem;
+}
+
+@media (min-width: 960px) {
+  .shell {
+    align-items: stretch;
+    grid-template-columns: minmax(0, 1.6fr) minmax(320px, 0.9fr);
+    padding: 2.5rem;
+  }
+
+  .panel {
+    align-self: end;
+  }
+}
+
+@media (max-width: 640px) {
+  .shell {
+    padding: 1rem;
+  }
+
+  .hero,
+  .panel {
+    border-radius: 24px;
+    padding: 1.25rem;
+  }
+}
