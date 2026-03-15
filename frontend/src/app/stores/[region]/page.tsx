@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RegionStoresMapEntry } from "@/components/map/RegionStoresMapEntry";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { REGION_VIEWPORTS } from "@/lib/constants";
 import { decodeRegionParam, encodeRegionPath, REGION_NAMES } from "@/lib/regions";
 import { fetchAllStoresServer, fetchStoreStatsServer } from "@/lib/server-api";
@@ -38,10 +39,26 @@ export async function generateMetadata({
   const regionStores = getRegionStores(region, stores);
   const count = stats.by_region[region] ?? regionStores.length;
   const representative = regionStores[0]?.store_name ?? "버터떡 맛집";
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
   return {
     title: `${region} 버터떡 파는곳 ${count}곳`,
     description: `${region}에서 버터떡 파는곳 ${count}곳을 찾으세요. 대표 매장 ${representative}를 포함한 지역 매장 리스트와 지도를 제공합니다.`,
+    openGraph: {
+      title: `${region} 버터떡 파는곳 ${count}곳`,
+      description: `${region} 버터떡 판매점 ${count}곳과 대표 매장 ${representative} 정보를 제공합니다.`,
+      url: `${siteUrl}${encodeRegionPath(region)}`,
+      type: "website",
+      locale: "ko_KR",
+    },
+    alternates: {
+      canonical: encodeRegionPath(region),
+    },
+    other: stats.last_updated
+      ? {
+          dateModified: stats.last_updated,
+        }
+      : undefined,
   };
 }
 
@@ -59,9 +76,63 @@ export default async function RegionPage({ params }: RegionPageProps) {
   ]);
   const regionStores = getRegionStores(region, stores);
   const count = stats.by_region[region] ?? regionStores.length;
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "ItemList",
+      name: `${region} 버터떡 판매점`,
+      itemListElement: regionStores.map((store, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: store.store_name,
+        url: `${siteUrl}${encodeRegionPath(region)}#store-${store.id}`,
+      })),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: [
+        {
+          "@type": "Question",
+          name: `${region}에서 버터떡 파는 곳은 어디인가요?`,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: `${region} 지역 페이지에서 버터떡 판매점 ${count}곳의 지도와 카드 목록을 확인할 수 있습니다.`,
+          },
+        },
+        {
+          "@type": "Question",
+          name: `${region} 매장 정보는 얼마나 자주 업데이트되나요?`,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "지역 페이지는 24시간 ISR 주기로 재생성되며, 백엔드 통계는 매일 갱신된 데이터를 반영합니다.",
+          },
+        },
+      ],
+    },
+    ...regionStores.map((store) => ({
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      name: store.store_name,
+      address: store.road_address ?? store.address ?? undefined,
+      telephone: store.phone ?? undefined,
+      geo:
+        store.latitude && store.longitude
+          ? {
+              "@type": "GeoCoordinates",
+              latitude: Number.parseFloat(store.latitude),
+              longitude: Number.parseFloat(store.longitude),
+            }
+          : undefined,
+      servesCuisine: "버터떡",
+      url: `${siteUrl}${encodeRegionPath(region)}#store-${store.id}`,
+    })),
+  ];
 
   return (
     <main className="min-h-screen bg-[linear-gradient(180deg,#fff8f0_0%,#f6efe4_45%,#f1dfcb_100%)] px-4 py-8 text-[#1f1408] md:px-8 md:py-10">
+      <JsonLd data={jsonLd} />
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-wrap items-center gap-3 text-sm font-medium text-[#8f3918]">
           <Link href="/" className="rounded-full bg-white/80 px-4 py-2 shadow-sm">
@@ -101,6 +172,7 @@ export default async function RegionPage({ params }: RegionPageProps) {
 
             return (
               <article
+                id={`store-${store.id}`}
                 className="rounded-[28px] border border-[#422e1b14] bg-white/78 p-5 shadow-[0_18px_50px_rgba(25,15,4,0.08)]"
                 key={store.id}
               >

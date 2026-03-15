@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DynamicKakaoMap } from "@/components/map";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { encodeRegionPath } from "@/lib/regions";
 import { fetchStoreStatsServer } from "@/lib/server-api";
 
@@ -8,9 +9,33 @@ export default async function Home() {
   const topRegions = Object.entries(stats.by_region)
     .sort(([, left], [, right]) => right - left)
     .slice(0, 4);
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "버터떡 파인더",
+      url: siteUrl,
+      description:
+        "전국 버터떡 판매 매장을 카카오맵과 지역 페이지로 탐색할 수 있는 서비스",
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "ItemList",
+      name: "버터떡 지역 목록",
+      itemListElement: topRegions.map(([region, count], index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: `${region} 버터떡 파는곳 ${count}곳`,
+        url: `${siteUrl}${encodeRegionPath(region)}`,
+      })),
+    },
+  ];
 
   return (
     <main className="relative h-screen w-screen overflow-hidden">
+      <JsonLd data={jsonLd} />
       <DynamicKakaoMap />
 
       <section className="absolute bottom-24 left-4 z-20 w-[min(360px,calc(100vw-2rem))] rounded-[26px] border border-white/35 bg-white/86 p-4 text-[#1f1408] shadow-[0_18px_45px_rgba(25,15,4,0.16)] backdrop-blur md:bottom-6 md:left-6">

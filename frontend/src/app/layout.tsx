@@ -1,9 +1,37 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+
 export const metadata: Metadata = {
-  title: "Butter Tteok Finder",
-  description: "버터떡 매장을 지도 위에서 찾는 Next.js 프론트엔드",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "버터떡 파인더 — 전국 버터떡 판매점 지도",
+    template: "%s | 버터떡 파인더",
+  },
+  description:
+    "전국 버터떡 판매 매장을 카카오맵에서 찾아보세요. 서울, 부산, 대전 등 14개 지역 79곳 이상의 버터떡 맛집 정보를 제공합니다.",
+  keywords: [
+    "버터떡",
+    "버터떡 맛집",
+    "상하이 버터떡",
+    "버터떡 파는곳",
+    "황요녠가오",
+    "버터가오가오",
+  ],
+  openGraph: {
+    title: "버터떡 파인더 — 전국 버터떡 판매점 지도",
+    description:
+      "전국 14개 지역의 버터떡 판매점 79곳 이상을 지역 페이지와 카카오맵으로 제공합니다.",
+    siteName: "버터떡 파인더",
+    type: "website",
+    locale: "ko_KR",
+    url: siteUrl,
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 type RootLayoutProps = Readonly<{
