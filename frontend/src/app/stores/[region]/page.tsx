@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AdSenseSlot } from "@/components/ads/AdSenseSlot";
+import { CoupangBanner } from "@/components/ads/CoupangBanner";
+import { KakaoAdfit } from "@/components/ads/KakaoAdfit";
 import { RegionStoresMapEntry } from "@/components/map/RegionStoresMapEntry";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { REGION_VIEWPORTS } from "@/lib/constants";
@@ -156,9 +159,23 @@ export default async function RegionPage({ params }: RegionPageProps) {
           </p>
         </header>
 
-        <section className="mt-8">
-          <RegionStoresMapEntry center={viewport} level={viewport.level} stores={regionStores} />
-        </section>
+        <AdSenseSlot
+          className="mt-6"
+          minHeight={120}
+          slotId="region-atf"
+          title="ATF 리더보드"
+        />
+
+        <div className="mt-8 grid gap-8 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <section>
+            <RegionStoresMapEntry center={viewport} level={viewport.level} stores={regionStores} />
+          </section>
+
+          <aside className="space-y-4">
+            <AdSenseSlot minHeight={280} slotId="region-sidebar" title="사이드바 광고" />
+            <KakaoAdfit />
+          </aside>
+        </div>
 
         <section className="mt-8 grid gap-4 md:grid-cols-2">
           {regionStores.map((store) => {
@@ -200,6 +217,13 @@ export default async function RegionPage({ params }: RegionPageProps) {
           })}
         </section>
 
+        <AdSenseSlot
+          className="mt-8"
+          minHeight={220}
+          slotId="region-inline"
+          title="인콘텐츠 광고"
+        />
+
         <section className="mt-10 rounded-[28px] border border-[#422e1b14] bg-[#1f1408]/80 p-6 text-[#fff7ef] shadow-[0_18px_50px_rgba(25,15,4,0.14)]">
           <p className="text-sm font-semibold uppercase tracking-[0.22em] text-[#ffd2b7]">
             Nearby Regions
@@ -216,6 +240,8 @@ export default async function RegionPage({ params }: RegionPageProps) {
             ))}
           </div>
         </section>
+
+        <CoupangBanner className="mt-8" />
       </div>
     </main>
   );
