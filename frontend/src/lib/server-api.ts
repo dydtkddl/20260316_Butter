@@ -1,5 +1,7 @@
 import "server-only";
 
+import bootstrapStats from "@/data/bootstrap-stats.json";
+import bootstrapStoresResponse from "@/data/bootstrap-stores.json";
 import { API_BASE, FETCH_LIMIT, KOREA_BOUNDS } from "@/lib/constants";
 import type { BboxParams, StatsResponse, Store, StoresListResponse } from "@/lib/types";
 
@@ -16,6 +18,8 @@ class ServerApiError extends Error {
     this.status = status;
   }
 }
+
+const useBootstrapSnapshot = process.env.USE_BOOTSTRAP_SNAPSHOT === "true";
 
 function buildUrl(path: string, params?: Record<string, string>): string {
   const internalApiBase =
@@ -62,18 +66,43 @@ async function serverRequest<T>(
   return (await response.json()) as T;
 }
 
+function isWholeKoreaRequest(params: BboxParams): boolean {
+  return (
+    params.sw_lat === KOREA_BOUNDS.south &&
+    params.sw_lng === KOREA_BOUNDS.west &&
+    params.ne_lat === KOREA_BOUNDS.north &&
+    params.ne_lng === KOREA_BOUNDS.east &&
+    (params.limit ?? FETCH_LIMIT) === FETCH_LIMIT &&
+    !params.keyword &&
+    (params.offset ?? 0) === 0
+  );
+}
+
 export async function fetchStoreStatsServer(
   revalidate?: number,
 ): Promise<StatsResponse> {
-  return serverRequest<StatsResponse>("stores/stats", undefined, {
-    revalidate,
-  });
+  if (useBootstrapSnapshot) {
+    return bootstrapStats as StatsResponse;
+  }
+
+  try {
+    return await serverRequest<StatsResponse>("stores/stats", undefined, {
+      revalidate,
+    });
+  } catch (error) {
+    console.warn("Falling back to bootstrap stats snapshot.", error);
+    return bootstrapStats as StatsResponse;
+  }
 }
 
 export async function fetchStoresByBboxServer(
   params: BboxParams,
   revalidate?: number,
 ): Promise<StoresListResponse> {
+  if (useBootstrapSnapshot && isWholeKoreaRequest(params)) {
+    return bootstrapStoresResponse as StoresListResponse;
+  }
+
   const searchParams: Record<string, string> = {
     sw_lat: params.sw_lat.toFixed(7),
     sw_lng: params.sw_lng.toFixed(7),
@@ -87,9 +116,18 @@ export async function fetchStoresByBboxServer(
     searchParams.keyword = params.keyword;
   }
 
-  return serverRequest<StoresListResponse>("stores", searchParams, {
-    revalidate,
-  });
+  try {
+    return await serverRequest<StoresListResponse>("stores", searchParams, {
+      revalidate,
+    });
+  } catch (error) {
+    if (isWholeKoreaRequest(params)) {
+      console.warn("Falling back to bootstrap stores snapshot.", error);
+      return bootstrapStoresResponse as StoresListResponse;
+    }
+
+    throw error;
+  }
 }
 
 export async function fetchAllStoresServer(revalidate?: number): Promise<Store[]> {
