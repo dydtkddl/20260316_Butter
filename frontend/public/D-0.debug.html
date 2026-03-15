@@ -899,36 +899,3 @@
     </script>
   </body>
 </html>
-```
-
----
-
-## 검증 실행
-
-```bash
-# 1. CORS 설정 추가 (이미 실행했으면 스킵)
-sed -i 's|"http://127.0.0.1:3000",|"http://127.0.0.1:3000",\n        "http://localhost:5500",\n        "http://127.0.0.1:5500",|' backend/app/config.py
-
-# 2. 카카오 JS 키 삽입 (YOUR_KAKAO_JS_KEY_HERE를 실제 키로 교체)
-# sed -i 's/YOUR_KAKAO_JS_KEY_HERE/실제카카오JS키/' frontend/debug.html
-
-# 3. 백엔드 재시작 (CORS 변경 반영)
-kill $(lsof -ti:8001) 2>/dev/null; sleep 1
-cd backend && uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload &
-cd ..
-
-# 4. 프론트엔드 서버 기동
-cd frontend && python -m http.server 5500 &
-cd ..
-
-# 5. 브라우저 열기
-echo "http://localhost:5500/debug.html 접속하세요"
-
-# 6. 커밋
-git add frontend/ backend/app/config.py
-git commit -m "D-0: Standalone 디버그 맵 HTML + CORS localhost:5500 추가"
-```
-
----
-
-**한 줄 요약**: 카카오맵 SDK + Vanilla JS로 bbox 자동 쿼리, 마커 클러스터링, 커스텀 오버레이, 통계 패널, 디버그 패널을 구현한 단일 HTML 검증 도구 — Next.js 전환 전 API·지도·데이터 3자 통합을 사전 검증합니다.

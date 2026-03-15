@@ -1,11 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Map, MapMarker, MarkerClusterer, useKakaoLoader } from "react-kakao-maps-sdk";
 import { useStores } from "@/hooks/useStores";
-import { DEFAULT_CENTER, DEFAULT_LEVEL, FETCH_LIMIT } from "@/lib/constants";
-import type { Store } from "@/lib/types";
+import {
+  DEFAULT_CENTER,
+  DEFAULT_LEVEL,
+  FETCH_LIMIT,
+  REGION_VIEWPORTS,
+} from "@/lib/constants";
+import type { StatsResponse, Store } from "@/lib/types";
 import { StoreOverlay } from "@/components/map/StoreOverlay";
+import { RegionFilter } from "@/components/ui/RegionFilter";
+import { StatsPanel } from "@/components/ui/StatsPanel";
+import { Toast, type ToastState } from "@/components/ui/Toast";
 
 const KAKAO_LIBRARIES = ["clusterer", "services"] as const;
 type MarkerStore = Store & { position: { lat: number; lng: number } };
@@ -18,6 +26,12 @@ export default function KakaoMap() {
   });
   const { bbox, stores, total, isLoading, error: storesError, setBbox } = useStores();
   const [selectedStore, setSelectedStore] = useState<MarkerStore | null>(null);
+  const [stats, setStats] = useState<StatsResponse | null>(null);
+  const [selectedRegion, setSelectedRegion] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const mapRef = useRef<kakao.maps.Map | null>(null);
+  const emptyToastKeyRef = useRef<string | null>(null);
+  const errorToastRef = useRef<string | null>(null);
 
   const markerStores = stores.reduce<MarkerStore[]>(
     (accumulator, store) => {
@@ -50,7 +64,39 @@ export default function KakaoMap() {
     }
   }, [markerStores, selectedStore]);
 
-  const syncBounds = (map: kakao.maps.Map) => {
+  useEffect(() => {
+    if (storesError && errorToastRef.current !== storesError) {
+      errorToastRef.current = storesError;
+      setToast({
+        message: storesError,
+        variant: "error",
+      });
+    }
+  }, [storesError]);
+
+  useEffect(() => {
+    if (!bbox || isLoading || total > 0) {
+      return;
+    }
+
+    const toastKey = `${bbox.sw_lat.toFixed(3)}:${bbox.sw_lng.toFixed(3)}:${bbox.ne_lat.toFixed(
+      3,
+    )}:${bbox.ne_lng.toFixed(3)}`;
+
+    if (emptyToastKeyRef.current === toastKey) {
+      return;
+    }
+
+    emptyToastKeyRef.current = toastKey;
+    setToast({
+      message: "현재 지도 범위에는 매장이 없습니다.",
+      variant: "info",
+    });
+  }, [bbox, isLoading, total]);
+
+  const syncBounds = useCallback((map: kakao.maps.Map) => {
+    mapRef.current = map;
+
     const bounds = map.getBounds();
     const southWest = bounds.getSouthWest();
     const northEast = bounds.getNorthEast();
@@ -61,6 +107,28 @@ export default function KakaoMap() {
       ne_lat: northEast.getLat(),
       ne_lng: northEast.getLng(),
       limit: FETCH_LIMIT,
+    });
+  }, [setBbox]);
+
+  const handleSelectRegion = (region: string) => {
+    const nextViewport = REGION_VIEWPORTS[region];
+
+    if (!nextViewport || !mapRef.current) {
+      setToast({
+        message: `${region} 중심 좌표를 찾지 못했습니다.`,
+        variant: "error",
+      });
+      return;
+    }
+
+    const position = new kakao.maps.LatLng(nextViewport.lat, nextViewport.lng);
+    mapRef.current.setLevel(nextViewport.level);
+    mapRef.current.setCenter(position);
+    setSelectedRegion(region);
+    setSelectedStore(null);
+    setToast({
+      message: `${region} 영역으로 지도를 이동했습니다.`,
+      variant: "success",
     });
   };
 
@@ -83,6 +151,8 @@ export default function KakaoMap() {
 
   return (
     <section className="relative h-screen w-screen overflow-hidden bg-[#f6efe4]">
+      <Toast onClose={() => setToast(null)} toast={toast} />
+
       <Map
         center={DEFAULT_CENTER}
         className="h-full w-full"
@@ -128,20 +198,8 @@ export default function KakaoMap() {
         ) : null}
       </Map>
 
-      <div className="pointer-events-none absolute left-4 top-4 z-10 max-w-sm rounded-[24px] border border-white/35 bg-[#1f1408]/78 px-4 py-3 text-[#fff8f0] shadow-[0_18px_50px_rgba(12,7,2,0.22)] backdrop-blur md:left-6 md:top-6">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#ffd2b7]">
-          Butter Tteok Finder
-        </p>
-        <h1 className="mt-1 text-xl font-semibold">서울시청 기준 bbox 마커 로드</h1>
-        <p className="mt-1 text-sm leading-6 text-[#ffe9d7]">
-          현재 뷰포트에서 {markerStores.length}개 마커를 렌더링했고, 조건에 맞는 매장은 총 {total}개입니다.
-        </p>
-        {bbox ? (
-          <p className="mt-2 text-xs leading-5 text-[#ffd8c0]">
-            SW {bbox.sw_lat.toFixed(3)}, {bbox.sw_lng.toFixed(3)} / NE{" "}
-            {bbox.ne_lat.toFixed(3)}, {bbox.ne_lng.toFixed(3)}
-          </p>
-        ) : null}
+      <div className="absolute left-4 top-4 z-10 w-[min(360px,calc(100vw-2rem))] md:left-6 md:top-6">
+        <StatsPanel onStatsLoad={setStats} />
       </div>
 
       {loading ? (
@@ -158,6 +216,26 @@ export default function KakaoMap() {
         </div>
       ) : null}
 
+      <div className="pointer-events-none absolute right-4 top-18 z-20 rounded-[22px] border border-white/35 bg-[#1f1408]/78 px-4 py-3 text-[#fff7ef] shadow-[0_18px_50px_rgba(12,7,2,0.22)] backdrop-blur md:right-6 md:top-24">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#ffd2b7]">
+          Viewport
+        </p>
+        <p className="mt-1 text-sm leading-6 text-[#ffe9d7]">
+          화면 내 {markerStores.length}개 마커 / 총 {total}개 매장
+        </p>
+        {bbox ? (
+          <p className="mt-1 text-xs leading-5 text-[#ffd8c0]">
+            SW {bbox.sw_lat.toFixed(3)}, {bbox.sw_lng.toFixed(3)} / NE{" "}
+            {bbox.ne_lat.toFixed(3)}, {bbox.ne_lng.toFixed(3)}
+          </p>
+        ) : null}
+        {selectedRegion ? (
+          <p className="mt-1 text-xs font-medium text-[#ffbe93]">
+            선택 지역: {selectedRegion}
+          </p>
+        ) : null}
+      </div>
+
       {error ? (
         <div className="absolute bottom-4 left-4 z-20 max-w-sm rounded-[20px] border border-[#7d1f1f33] bg-[#fff4f4] px-4 py-3 text-sm text-[#7d1f1f] shadow-lg md:bottom-6 md:left-6">
           카카오맵 SDK 로드에 실패했습니다. 도메인 등록과 앱 키를 확인하세요.
@@ -169,6 +247,16 @@ export default function KakaoMap() {
           {storesError}
         </div>
       ) : null}
+
+      <div className="absolute inset-x-0 bottom-0 z-20 md:inset-auto md:bottom-6 md:right-6 md:w-72">
+        <div className="mx-auto w-full max-w-[720px] px-3 pb-3 md:mx-0 md:max-w-none md:px-0 md:pb-0">
+          <RegionFilter
+            counts={stats?.by_region ?? {}}
+            onSelectRegion={handleSelectRegion}
+            selectedRegion={selectedRegion}
+          />
+        </div>
+      </div>
     </section>
   );
 }
