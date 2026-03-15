@@ -1,11 +1,14 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Map, MapMarker, MarkerClusterer, useKakaoLoader } from "react-kakao-maps-sdk";
 import { useStores } from "@/hooks/useStores";
 import { DEFAULT_CENTER, DEFAULT_LEVEL, FETCH_LIMIT } from "@/lib/constants";
 import type { Store } from "@/lib/types";
+import { StoreOverlay } from "@/components/map/StoreOverlay";
 
 const KAKAO_LIBRARIES = ["clusterer", "services"] as const;
+type MarkerStore = Store & { position: { lat: number; lng: number } };
 
 export default function KakaoMap() {
   const appkey = process.env.NEXT_PUBLIC_KAKAO_JS_KEY ?? "";
@@ -14,8 +17,9 @@ export default function KakaoMap() {
     libraries: [...KAKAO_LIBRARIES],
   });
   const { bbox, stores, total, isLoading, error: storesError, setBbox } = useStores();
+  const [selectedStore, setSelectedStore] = useState<MarkerStore | null>(null);
 
-  const markerStores = stores.reduce<Array<Store & { position: { lat: number; lng: number } }>>(
+  const markerStores = stores.reduce<MarkerStore[]>(
     (accumulator, store) => {
       const lat = Number.parseFloat(store.latitude ?? "");
       const lng = Number.parseFloat(store.longitude ?? "");
@@ -33,6 +37,18 @@ export default function KakaoMap() {
     },
     [],
   );
+
+  useEffect(() => {
+    if (!selectedStore) {
+      return;
+    }
+
+    const stillVisible = markerStores.some((store) => store.id === selectedStore.id);
+
+    if (!stillVisible) {
+      setSelectedStore(null);
+    }
+  }, [markerStores, selectedStore]);
 
   const syncBounds = (map: kakao.maps.Map) => {
     const bounds = map.getBounds();
@@ -72,6 +88,7 @@ export default function KakaoMap() {
         className="h-full w-full"
         level={DEFAULT_LEVEL}
         onBoundsChanged={syncBounds}
+        onClick={() => setSelectedStore(null)}
         onCreate={syncBounds}
       >
         <MarkerClusterer
@@ -95,11 +112,20 @@ export default function KakaoMap() {
           {markerStores.map((store) => (
             <MapMarker
               key={store.id}
+              clickable
+              onClick={() => setSelectedStore(store)}
               position={store.position}
               title={store.store_name}
             />
           ))}
         </MarkerClusterer>
+
+        {selectedStore ? (
+          <StoreOverlay
+            onClose={() => setSelectedStore(null)}
+            store={selectedStore}
+          />
+        ) : null}
       </Map>
 
       <div className="pointer-events-none absolute left-4 top-4 z-10 max-w-sm rounded-[24px] border border-white/35 bg-[#1f1408]/78 px-4 py-3 text-[#fff8f0] shadow-[0_18px_50px_rgba(12,7,2,0.22)] backdrop-blur md:left-6 md:top-6">
