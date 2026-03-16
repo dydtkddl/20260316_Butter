@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="2200" viewBox="0 0 1600 2200">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#111827" />
+    </linearGradient>
+    <style>
+      .title { font: 700 46px 'Noto Sans KR', 'Segoe UI', sans-serif; fill: #f8fafc; }
+      .subtitle { font: 500 22px 'Noto Sans KR', 'Segoe UI', sans-serif; fill: #cbd5e1; }
+      .label { font: 700 24px 'Noto Sans KR', 'Segoe UI', sans-serif; fill: #e2e8f0; }
+      .value { font: 600 22px 'Noto Sans KR', 'Segoe UI', sans-serif; fill: #93c5fd; }
+      .mono { font: 500 18px 'Consolas', 'Menlo', monospace; fill: #d1d5db; }
+      .ok { fill: #22c55e; }
+      .warn { fill: #f59e0b; }
+      .card { fill: #111827; stroke: #334155; stroke-width: 1.5; rx: 18; }
+      .pill { fill: #1e293b; stroke: #475569; stroke-width: 1; rx: 12; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1600" height="2200" fill="url(#bg)" />
+
+  <text x="70" y="90" class="title">ButterTtok Repo Status Infographic</text>
+  <text x="70" y="130" class="subtitle">Generated: 2026-03-16 / Workspace: /mnt/d/20260314_버터떡맵</text>
+
+  <rect x="60" y="170" width="1480" height="220" class="card" />
+  <text x="90" y="220" class="label">Git Push State</text>
+  <rect x="90" y="245" width="250" height="36" class="pill" />
+  <text x="108" y="270" class="mono">branch: master</text>
+  <rect x="360" y="245" width="470" height="36" class="pill" />
+  <text x="378" y="270" class="mono warn">remote: NONE (push blocked)</text>
+  <rect x="90" y="295" width="680" height="36" class="pill" />
+  <text x="108" y="320" class="mono">status: push impossible until git remote is configured</text>
+  <text x="90" y="365" class="mono">Required next command: git remote add origin &lt;REPO_URL&gt; && git push -u origin master</text>
+
+  <rect x="60" y="420" width="1480" height="260" class="card" />
+  <text x="90" y="470" class="label">v2 Implementation Health</text>
+  <text x="90" y="515" class="mono ok">[OK] v2 DB bootstrap complete: stores=79, store_sources=79, regions=14</text>
+  <text x="90" y="550" class="mono ok">[OK] v2 backend API smoke: /health, /stats, /search, /region, /stores/{id}, bbox</text>
+  <text x="90" y="585" class="mono ok">[OK] v2 backend tests: pytest => 8 passed</text>
+  <text x="90" y="620" class="mono">v2 file count: total 81 (backend 43, crawler 28, frontend 1, infra 1, others 8)</text>
+  <text x="90" y="655" class="mono">docs/v2 file count: 12 (including checkpoints)</text>
+
+  <rect x="60" y="710" width="1480" height="210" class="card" />
+  <text x="90" y="760" class="label">Working Tree Summary</text>
+  <text x="90" y="805" class="mono">modified=6 | added=0 | deleted=13 | untracked=27</text>
+  <text x="90" y="840" class="mono">tracked changed files: 19</text>
+  <text x="90" y="875" class="mono">untracked files/dirs: 169</text>
+
+  <rect x="60" y="950" width="1480" height="1180" class="card" />
+  <text x="90" y="1000" class="label">Current git status --short (full list)</text>
+
+  <text x="90" y="1040" class="mono"> M backend/app/config.py</text>
+  <text x="90" y="1068" class="mono"> D docs/A1.md</text>
+  <text x="90" y="1096" class="mono"> D docs/A2.md</text>
+  <text x="90" y="1124" class="mono"> D docs/A3.md</text>
+  <text x="90" y="1152" class="mono"> D docs/A4.md</text>
+  <text x="90" y="1180" class="mono"> D docs/A5_.md</text>
+  <text x="90" y="1208" class="mono"> D "docs/A5_\354\244\221\352\260\204\354\240\220\352\262\200.md"</text>
+  <text x="90" y="1236" class="mono"> D docs/B1.md</text>
+  <text x="90" y="1264" class="mono"> D docs/B2.md</text>
+  <text x="90" y="1292" class="mono"> D "docs/B2_\352\271\214\354\247\200\355\225\234\353\202\264\354\232\251.md"</text>
+  <text x="90" y="1320" class="mono"> D docs/B3~6.md</text>
+  <text x="90" y="1348" class="mono"> D docs/B5.fix.md</text>
+  <text x="90" y="1376" class="mono"> D docs/B6.fix.md</text>
+  <text x="90" y="1404" class="mono"> D docs/B_key.md</text>
+  <text x="90" y="1432" class="mono"> M frontend/next.config.ts</text>
+  <text x="90" y="1460" class="mono"> M frontend/package.json</text>
+  <text x="90" y="1488" class="mono"> M frontend/src/components/map/KakaoMap.tsx</text>
+  <text x="90" y="1516" class="mono"> M frontend/src/hooks/useStores.ts</text>
+  <text x="90" y="1544" class="mono"> M verify_c6_c11.sh</text>
+  <text x="90" y="1572" class="mono">?? b11_crawl_log.txt</text>
+  <text x="90" y="1600" class="mono">?? b11_retry2_log.txt</text>
+  <text x="90" y="1628" class="mono">?? b11_retry3_log.txt</text>
+  <text x="90" y="1656" class="mono">?? b11_retry4_log.txt</text>
+  <text x="90" y="1684" class="mono">?? b11_retry_log.txt</text>
+  <text x="90" y="1712" class="mono">?? "docs/##A_B_\354\240\225\353\246\254.md"</text>
+  <text x="90" y="1740" class="mono">?? docs/A/</text>
+  <text x="90" y="1768" class="mono">?? docs/B/</text>
+  <text x="90" y="1796" class="mono">?? docs/C/</text>
+  <text x="90" y="1824" class="mono">?? docs/D/D-(-1).md</text>
+  <text x="90" y="1852" class="mono">?? docs/D/D-0.1.md</text>
+  <text x="90" y="1880" class="mono">?? docs/D/D-0.md</text>
+  <text x="90" y="1908" class="mono">?? "docs/D/D-0_\354\235\264\355\233\204_CODEX_\354\236\221\354\227\205\354\247\200\354\213\234\354\204\234.md"</text>
+  <text x="90" y="1936" class="mono">?? "docs/D/D-0\354\235\264\355\233\204\353\243\251\354\227\205\355\205\214\354\235\264\353\270\224.md"</text>
+  <text x="90" y="1964" class="mono">?? docs/context/00_Claude.v1.2.md</text>
+  <text x="90" y="1992" class="mono">?? docs/context/00_Claude.v1.3.md</text>
+  <text x="90" y="2020" class="mono">?? docs/context/00_claude.v1.1.md</text>
+  <text x="90" y="2048" class="mono">?? docs/context/claude_v2_handoff_prompt.md</text>
+  <text x="90" y="2076" class="mono">?? "docs/v1.1\352\263\204\355\232\215/"</text>
+  <text x="90" y="2104" class="mono">?? docs/v2/ | ?? frontend/scripts/dev-wsl.sh | ?? frontend_broken/</text>
+  <text x="90" y="2132" class="mono">?? infra/db/init.sql | ?? v2/ | ?? verify_B.sh | ?? verify_B_log.txt | ?? verify_c1_c5.sh</text>
+</svg>

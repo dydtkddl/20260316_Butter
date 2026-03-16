@@ -1,0 +1,7 @@
+APScheduler>=3.10.4
+asyncpg>=0.30.0
+httpx>=0.28.1
+pydantic>=2.11.0
+python-dotenv>=1.0.1
+PyYAML>=6.0.2
+redis[hiredis]>=5.2.0
